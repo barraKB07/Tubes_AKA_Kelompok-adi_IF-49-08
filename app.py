@@ -166,53 +166,24 @@ if run:
         bar.empty()
         st.session_state["res"] = (pd.DataFrame(rows), scn, int(q))
 
-tab1, tab2 = st.tabs(["Perbandingan running time", "Uji satu pencarian"])
-
-with tab1:
-    if "res" not in st.session_state:
-        st.info("Atur parameter di sidebar lalu klik Jalankan.")
-    else:
-        df, scn_r, q_r = st.session_state["res"]
-        series = [c for c in ("Iteratif (µs)", "Rekursif (µs)") if c in df.columns]
-        long = df.melt(id_vars="n", value_vars=series, var_name="Algoritma", value_name="µs")
-        chart = (alt.Chart(long).mark_line(point=True)
-                 .encode(x=alt.X("n:O", sort=None, title="ukuran input n"),
-                         y=alt.Y("µs:Q", title="mikrodetik per pencarian"),
-                         color=alt.Color("Algoritma:N", scale=alt.Scale(
-                             domain=["Iteratif (µs)", "Rekursif (µs)"], range=["#0e7c86", "#6b4fbb"])),
-                         tooltip=["n", "Algoritma", alt.Tooltip("µs:Q", format=".3f")])
-                 .properties(height=340))
-        st.subheader("Grafik running time")
-        st.altair_chart(chart, width="stretch")
-        st.subheader("Tabel perbandingan")
-        st.dataframe(df.style.format({c: "{:.3f}" for c in df.columns if "µs" in c or "/" in c}),
-                     width="stretch", hide_index=True)
-        st.caption(f"Skenario {scn_r.lower()}, {q_r:,} pencarian per titik, median dari 3 kali ukur. "
-                   "Angka absolut bergantung pada perangkat; yang penting pola kenaikannya terhadap n.")
-        st.download_button("Unduh CSV", df.to_csv(index=False).encode(), "running-time-binary-search.csv", "text/csv")
-
-with tab2:
-    st.write("Lihat langkah demi langkah Binary Search pada data kecil.")
-    c1, c2 = st.columns(2)
-    dn = c1.number_input("Ukuran data contoh (n ≤ 40)", 1, 40, 15)
-    seed = c2.number_input("Seed data", 0, 999, 1)
-    arr = make_data(int(dn), key, int(seed))
-    st.code("   ".join(f"[{i}] {v}" for i, v in enumerate(arr)), language=None)
-    target = st.number_input("Nilai yang dicari", value=float(arr[int(len(arr) * 0.7)]), step=0.1, format="%.1f")
-    if st.button("Cari"):
-        lo, hi, log, c = 0, len(arr) - 1, [], 0
-        while lo <= hi:
-            c += 1
-            mid = lo + ((hi - lo) >> 1)
-            v = arr[mid]
-            arah = "sama, ketemu" if v == target else "lebih kecil, cari kanan" if v < target else "lebih besar, cari kiri"
-            log.append(f"langkah {c}: lo={lo} hi={hi} mid={mid} a[mid]={v} {arah}")
-            if v == target:
-                break
-            lo, hi = (mid + 1, hi) if v < target else (lo, mid - 1)
-        if lo > hi:
-            log.append(f"lo={lo} > hi={hi}: nilai tidak ada")
-        ri, rr = bs_iter(arr, target), bs_rec(arr, target, 0, len(arr) - 1)
-        st.write(f"Iteratif: **{'tidak ditemukan' if ri < 0 else f'indeks {ri}'}**, "
-                 f"Rekursif: **{'tidak ditemukan' if rr < 0 else f'indeks {rr}'}**, langkah: **{c}**")
-        st.code("\n".join(log), language=None)
+if "res" not in st.session_state:
+    st.info("Atur parameter di sidebar lalu klik Jalankan.")
+else:
+    df, scn_r, q_r = st.session_state["res"]
+    series = [c for c in ("Iteratif (µs)", "Rekursif (µs)") if c in df.columns]
+    long = df.melt(id_vars="n", value_vars=series, var_name="Algoritma", value_name="µs")
+    chart = (alt.Chart(long).mark_line(point=True)
+             .encode(x=alt.X("n:O", sort=None, title="ukuran input n"),
+                     y=alt.Y("µs:Q", title="mikrodetik per pencarian"),
+                     color=alt.Color("Algoritma:N", scale=alt.Scale(
+                         domain=["Iteratif (µs)", "Rekursif (µs)"], range=["#0e7c86", "#6b4fbb"])),
+                     tooltip=["n", "Algoritma", alt.Tooltip("µs:Q", format=".3f")])
+             .properties(height=340))
+    st.subheader("Grafik running time")
+    st.altair_chart(chart, width="stretch")
+    st.subheader("Tabel perbandingan")
+    st.dataframe(df.style.format({c: "{:.3f}" for c in df.columns if "µs" in c or "/" in c}),
+                 width="stretch", hide_index=True)
+    st.caption(f"Skenario {scn_r.lower()}, {q_r:,} pencarian per titik, median dari 3 kali ukur. "
+               "Angka absolut bergantung pada perangkat; yang penting pola kenaikannya terhadap n.")
+    st.download_button("Unduh CSV", df.to_csv(index=False).encode(), "running-time-binary-search.csv", "text/csv")
